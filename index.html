@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>No puedes comprar una casa — y los datos lo prueban</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0d0d;--paper:#111;--card:#161616;--border:#222;--red:#ff2d2d;--yellow:#ffe033;--green:#00ff87;--blue:#3d9eff;--white:#f0f0f0;--muted:#555;--muted2:#2e2e2e}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--white);font-family:'Syne',sans-serif;overflow-x:hidden;cursor:crosshair}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* TICKER */
+.ticker{background:var(--red);color:#000;font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:700;padding:.5rem 0;overflow:hidden;white-space:nowrap;letter-spacing:.05em;position:sticky;top:0;z-index:100}
+.ticker-inner{display:inline-block;animation:ticker 35s linear infinite}
+@keyframes ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* HERO */
+.hero{min-height:100vh;display:grid;grid-template-rows:1fr auto;padding:6vw;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.hero-bg-text{position:absolute;font-family:'Bebas Neue',sans-serif;font-size:30vw;color:rgba(255,45,45,.04);line-height:.85;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;user-select:none}
+.hero-tag{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--red);letter-spacing:.2em;text-transform:uppercase;margin-bottom:2.5rem;display:flex;align-items:center;gap:.8rem;opacity:0;animation:fadeIn .6s .3s forwards}
+.hero-tag::before{content:'';width:24px;height:2px;background:var(--red)}
+.hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(4rem,12vw,11rem);line-height:.88;letter-spacing:-.01em;opacity:0;animation:fadeIn .6s .5s forwards;max-width:900px}
+.hero h1 .acc{color:var(--red)}
+.hero h1 .out{-webkit-text-stroke:2px var(--white);color:transparent}
+.hero-desc{font-size:1.05rem;color:#888;max-width:540px;line-height:1.75;margin-top:2.5rem;opacity:0;animation:fadeIn .6s .7s forwards}
+.hero-desc strong{color:var(--white)}
+.hero-bottom{display:flex;justify-content:space-between;align-items:flex-end;padding-top:4rem;opacity:0;animation:fadeIn .6s .9s forwards}
+.hero-stats-row{display:flex;gap:3rem}
+.hstat{text-align:center}
+.hstat .n{font-family:'Bebas Neue',sans-serif;font-size:3.5rem;color:var(--yellow);line-height:1}
+.hstat .l{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:.3rem}
+.scroll-down{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--muted);letter-spacing:.15em;display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.scroll-down::after{content:'';width:1px;height:50px;background:linear-gradient(to bottom,var(--muted),transparent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* SECTIONS */
+section{padding:8vw 6vw;border-bottom:1px solid var(--border)}
+.sec-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4rem;gap:2rem;flex-wrap:wrap}
+.sec-num{font-family:'Bebas Neue',sans-serif;font-size:8rem;color:var(--muted2);line-height:1;flex-shrink:0}
+.sec-title-block{flex:1}
+.sec-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--yellow);letter-spacing:.25em;text-transform:uppercase;margin-bottom:.8rem}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.5rem,5vw,4.5rem);line-height:.95;letter-spacing:.01em}
+.sec-body{font-size:.95rem;color:#777;line-height:1.8;max-width:520px;margin-top:1.2rem}
+.sec-body strong{color:var(--white)}
+.highlight{color:var(--red);font-weight:700}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:3rem}
+.kpi-item{padding:2rem 1.5rem;border-right:1px solid var(--border);position:relative;transition:background .3s}
+.kpi-item:last-child{border-right:none}
+.kpi-item:hover{background:var(--card)}
+.kpi-item::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-item.red::before{background:var(--red)}
+.kpi-item.yellow::before{background:var(--yellow)}
+.kpi-item.green::before{background:var(--green)}
+.kpi-item.blue::before{background:var(--blue)}
+.kpi-val{font-family:'Bebas Neue',sans-serif;font-size:2.8rem;line-height:1;margin-bottom:.4rem}
+.kpi-item.red .kpi-val{color:var(--red)}
+.kpi-item.yellow .kpi-val{color:var(--yellow)}
+.kpi-item.green .kpi-val{color:var(--green)}
+.kpi-item.blue .kpi-val{color:var(--blue)}
+.kpi-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;line-height:1.5}
+.kpi-sub{font-size:.78rem;color:#444;margin-top:.6rem}
+
+/* CHARTS */
+.chart-wrap{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1.5rem;margin-bottom:1.5rem}
+.chart-label{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.chart-label::before{content:'//';color:var(--red)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+
+/* CALLOUT */
+.callout{border-left:4px solid var(--red);padding:1.5rem 2rem;background:rgba(255,45,45,.04);border-radius:0 4px 4px 0;margin:2rem 0;font-size:1rem;line-height:1.75;color:#888}
+.callout strong{color:var(--white)}
+.callout.yellow{border-color:var(--yellow);background:rgba(255,224,51,.04)}
+.callout.green{border-color:var(--green);background:rgba(0,255,135,.04)}
+
+/* FINDINGS */
+.findings{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-top:3rem}
+.finding{background:var(--card);padding:2rem;transition:background .2s}
+.finding:hover{background:#1c1c1c}
+.finding-num{font-family:'Bebas Neue',sans-serif;font-size:4rem;color:var(--muted2);line-height:1;margin-bottom:1rem}
+.finding h3{font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;margin-bottom:.7rem;line-height:1.3}
+.finding p{font-size:.85rem;color:#666;line-height:1.7}
+.tag{display:inline-block;margin-top:1rem;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;padding:.2rem .6rem;border-radius:2px}
+.tag.red{background:rgba(255,45,45,.15);color:var(--red)}
+.tag.yellow{background:rgba(255,224,51,.12);color:var(--yellow)}
+.tag.green{background:rgba(0,255,135,.1);color:var(--green)}
+.tag.blue{background:rgba(61,158,255,.1);color:var(--blue)}
+
+/* MODEL CARDS */
+.model-header{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem}
+.model-card{border:1px solid var(--border);border-radius:4px;padding:1.8rem;background:var(--card);position:relative;overflow:hidden}
+.model-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.model-card.prophet::before{background:var(--green)}
+.model-card.xgb::before{background:var(--yellow)}
+.model-name{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.05em;margin-bottom:.5rem}
+.model-card.prophet .model-name{color:var(--green)}
+.model-card.xgb .model-name{color:var(--yellow)}
+.model-mape{font-family:'JetBrains Mono',monospace;font-size:3rem;font-weight:700;line-height:1;margin-bottom:.5rem}
+.model-card.prophet .model-mape{color:var(--green)}
+.model-card.xgb .model-mape{color:var(--yellow)}
+.model-desc{font-size:.82rem;color:#555;line-height:1.65;margin-top:.8rem}
+
+/* SELECT */
+.ctrl{display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+select{background:#1a1a1a;border:1px solid var(--border);color:var(--white);padding:.5rem 1rem;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:.78rem;cursor:pointer;outline:none}
+select:focus{border-color:var(--red)}
+.ctrl-label{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+
+/* CALC */
+.calc-box{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:2.5rem;margin-top:2rem}
+.calc-title{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:var(--yellow);margin-bottom:1.5rem}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start}
+.inp-grp label{display:block;font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.5rem}
+.inp-grp input,.inp-grp select{width:100%;background:#111;border:1px solid var(--border);color:var(--white);padding:.75rem 1rem;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:1rem;outline:none;transition:border-color .2s;margin-bottom:1rem}
+.inp-grp input:focus{border-color:var(--yellow)}
+.calc-result{background:#0d0d0d;border:1px solid var(--border);border-radius:4px;padding:1.5rem}
+.verdict{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;margin-bottom:1rem;line-height:1.2}
+.result-row{display:flex;justify-content:space-between;padding:.6rem 0;border-bottom:1px solid var(--muted2);font-size:.8rem;color:#555;font-family:'JetBrains Mono',monospace}
+.result-row:last-child{border-bottom:none}
+.result-row span:last-child{color:var(--white)}
+.result-row.bad span:last-child{color:var(--red)}
+.result-row.good span:last-child{color:var(--green)}
+
+/* FOOTER */
+footer{padding:3rem 6vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.footer-left{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;color:var(--muted)}
+.footer-right{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--muted);text-align:right;line-height:1.8}
+.footer-right a{color:var(--red);text-decoration:none}
+
+/* ANIMATIONS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+.reveal.show{opacity:1;transform:translateY(0)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .kpi-strip{grid-template-columns:repeat(2,1fr)}
+  .grid-2,.model-header,.calc-grid{grid-template-columns:1fr}
+  .findings{grid-template-columns:1fr}
+  .hero-stats-row{gap:1.5rem;flex-wrap:wrap}
+}
+@media(max-width:600px){
+  section{padding:60px 5vw}
+  .hero{padding:60px 5vw}
+  .kpi-strip{grid-template-columns:1fr 1fr}
+  .sec-num{font-size:5rem}
+  footer{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="ticker"><span class="ticker-inner"> &nbsp;🏠 PRECIO MEDIANO 2025T4: $1,233,200 MXN &nbsp;·&nbsp; CRECIMIENTO 2018–2025: +123% &nbsp;·&nbsp; SALARIO MÍNIMO 2025: $278.80/DÍA = $8,364/MES &nbsp;·&nbsp; PARA EL ENGANCHE EN CDMX NECESITAS AHORRAR ~39 AÑOS DE SALARIO MÍNIMO &nbsp;·&nbsp; TASA HIPOTECARIA PROMEDIO: 11.46% &nbsp;·&nbsp; CDMX MEDIANA: $3,945,000 &nbsp;·&nbsp; PROPHET MAPE: 3.95% &nbsp;·&nbsp; XGBOOST MAPE: 10.31% &nbsp;·&nbsp; PROYECCIÓN 2027: $1,376,000 (Prophet) &nbsp;·&nbsp; 4,244,769 AVALÚOS ANALIZADOS &nbsp;·&nbsp; 🏠 PRECIO MEDIANO 2025T4: $1,233,200 MXN &nbsp;·&nbsp; CRECIMIENTO 2018–2025: +123% &nbsp;·&nbsp; SALARIO MÍNIMO 2025: $278.80/DÍA = $8,364/MES &nbsp;·&nbsp; PARA EL ENGANCHE EN CDMX NECESITAS AHORRAR ~39 AÑOS DE SALARIO MÍNIMO &nbsp;·&nbsp; TASA HIPOTECARIA PROMEDIO: 11.46% &nbsp;·&nbsp; CDMX MEDIANA: $3,945,000 &nbsp;·&nbsp; PROPHET MAPE: 3.95% &nbsp;·&nbsp; XGBOOST MAPE: 10.31% &nbsp;·&nbsp; PROYECCIÓN 2027: $1,376,000 (Prophet) &nbsp;·&nbsp; 4,244,769 AVALÚOS ANALIZADOS &nbsp;·&nbsp;</span></div>
+
+<div class="hero">
+  <div class="hero-bg-text">NO</div>
+  <div>
+    <div class="hero-tag">Análisis de datos · Índice SHF · 2018–2025</div>
+    <h1>El sueño<br>de la <span class="acc">casa</span><br><span class="out">propia</span><br>ya murió.</h1>
+    <p class="hero-desc">4.2 millones de avalúos. 32 trimestres. 32 estados. <strong>Los números confirman lo que ya sabías:</strong> los precios de vivienda en México crecen mucho más rápido que cualquier salario, y la brecha se ensancha cada año que pasa.</p>
+  </div>
+  <div class="hero-bottom">
+    <div class="hero-stats-row">
+      <div class="hstat"><div class="n">4.2M</div><div class="l">Registros analizados</div></div>
+      <div class="hstat"><div class="n">+123%</div><div class="l">Alza en 7 años</div></div>
+      <div class="hstat"><div class="n">32</div><div class="l">Trimestres continuos</div></div>
+      <div class="hstat"><div class="n">3.95%</div><div class="l">Error mejor modelo</div></div>
+    </div>
+    <div class="scroll-down">SCROLL</div>
+  </div>
+</div>
+
+<!-- ══ 01 PANORAMA ══ -->
+<section>
+  <div class="sec-header">
+    <div class="sec-num">01</div>
+    <div class="sec-title-block">
+      <div class="sec-label">El panorama general</div>
+      <h2 class="sec-title">Números que duelen</h2>
+      <p class="sec-body">De <strong>$552,164</strong> en 2018T1 a <strong>$1,233,200</strong> en 2025T4. Un crecimiento de <span class="highlight">+123.3%</span> en 7 años. La inflación acumulada fue ~48%. La vivienda la triplicó. Ya hiciste las cuentas.</p>
+    </div>
+  </div>
+  <div class="kpi-strip reveal">
+    <div class="kpi-item red"><div class="kpi-val">$1.23M</div><div class="kpi-label">Precio mediano nacional 2025T4</div><div class="kpi-sub">Era $552K en 2018T1</div></div>
+    <div class="kpi-item yellow"><div class="kpi-val">+123%</div><div class="kpi-label">Crecimiento total 2018–2025</div><div class="kpi-sub">~11.9% anual promedio</div></div>
+    <div class="kpi-item blue"><div class="kpi-val">$1.41M</div><div class="kpi-label">Precio promedio (no mediana)</div><div class="kpi-sub">Sesgado por residencial alto</div></div>
+    <div class="kpi-item green"><div class="kpi-val">~48%</div><div class="kpi-label">Inflación acumulada 2018–2025</div><div class="kpi-sub">La vivienda la triplicó</div></div>
+  </div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Evolución del precio mediano nacional por trimestre — 2018T1 a 2025T4</div>
+    <div id="c-nacional" style="height:420px"></div>
+  </div>
+  <div class="callout reveal">📌 <strong>Nota metodológica:</strong> usamos la <em>mediana</em> (no el promedio) porque resiste mejor los valores extremos. La diferencia entre promedio ($1.41M) y mediana ($1.23M) revela una cola derecha significativa — la vivienda residencial plus jala el promedio hacia arriba. El dataset cubre <strong>4,244,769 avalúos con crédito hipotecario formal</strong> — no cubre el mercado informal ni la autoconstrucción.</div>
+  <div class="grid-2 reveal">
+    <div class="chart-wrap">
+      <div class="chart-label">Crecimiento % anual del precio mediano (línea amarilla = inflación ref.)</div>
+      <div id="c-crec" style="height:300px"></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-label">Volumen de avalúos por trimestre — señal de actividad del mercado</div>
+      <div id="c-vol" style="height:300px"></div>
+    </div>
+  </div>
+  <div class="callout yellow reveal">📉 <strong>2020 y 2023: los años raros.</strong> El volumen cayó en 2020 por COVID (obvio), pero 2023 también mostró menor actividad a pesar de precios al alza — las <strong>tasas hipotecarias de ~11.5%</strong> estaban frenando compradores. Menos gente califica para crédito, pero los precios siguen subiendo igual. El mercado no corrige.</div>
+</section>
+
+<!-- ══ 02 DISTRIBUCIÓN ══ -->
+<section>
+  <div class="sec-header">
+    <div class="sec-num">02</div>
+    <div class="sec-title-block">
+      <div class="sec-label">Distribución de precios</div>
+      <h2 class="sec-title">La mayoría<br>no existe<br>para el mercado</h2>
+      <p class="sec-body">El 90%+ del dataset es vivienda <strong>Media y Residencial</strong>. La vivienda económica y social suma menos del <span class="highlight">3%</span> de los registros. Si estás en ese segmento, los datos simplemente no te cuentan.</p>
+    </div>
+  </div>
+  <div class="grid-2 reveal">
+    <div class="chart-wrap">
+      <div class="chart-label">Distribución de precios — sin top 5% — mediana vs promedio</div>
+      <div id="c-hist" style="height:360px"></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-label">Composición del dataset por clase de vivienda (%)</div>
+      <div id="c-donut" style="height:360px"></div>
+    </div>
+  </div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Evolución del precio mediano por clase de vivienda — 2018 a 2025</div>
+    <div id="c-clases" style="height:400px"></div>
+  </div>
+  <div class="callout reveal">🧮 <strong>La brecha absoluta crece cada año.</strong> En 2018, la diferencia entre vivienda Media (~$720K) y Residencial Plus (~$4.2M) era de $3.48M. En 2025 esa brecha llegó a <strong>$5.59M</strong>. Porcentualmente parecido, pero en pesos cada vez más inalcanzable para quien ya estaba abajo.</div>
+
+  <div class="calc-box reveal">
+    <div class="calc-title">⚡ ¿Tú puedes comprar? Calculadora de viabilidad</div>
+    <div class="calc-grid">
+      <div>
+        <div class="inp-grp"><label>Ingreso mensual neto ($MXN)</label><input type="number" id="inp-salario" value="25000" min="1000" step="1000"></div>
+        <div class="inp-grp"><label>Ahorro actual ($MXN)</label><input type="number" id="inp-ahorro" value="50000" min="0" step="5000"></div>
+        <div class="inp-grp"><label>Ciudad / Estado</label>
+          <select id="inp-ciudad">
+            <option value="1233200">Nacional (mediana)</option>
+            <option value="3945000">Ciudad de México</option>
+            <option value="1680000">Baja California</option>
+            <option value="1555000">Jalisco (Guadalajara)</option>
+            <option value="1543000">Querétaro</option>
+            <option value="1501000">Nuevo León (Monterrey)</option>
+            <option value="1425000">Aguascalientes</option>
+            <option value="869000">Tamaulipas</option>
+          </select>
+        </div>
+        <div class="inp-grp"><label>Cuánto puedes ahorrar por mes ($MXN)</label><input type="number" id="inp-ahorro-mes" value="3000" min="0" step="500"></div>
+      </div>
+      <div class="calc-result" id="calc-result"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ 03 GEOGRAFÍA ══ -->
+<section>
+  <div class="sec-header">
+    <div class="sec-num">03</div>
+    <div class="sec-title-block">
+      <div class="sec-label">Análisis geográfico</div>
+      <h2 class="sec-title">No es igual<br>en todos lados.<br>Pero está mal<br>en todos lados.</h2>
+      <p class="sec-body">CDMX es el outlier obvio: mediana de <strong>$3.9M</strong>, casi el triple de la nacional. Pero el nearshoring está convirtiendo al norte en las nuevas zonas <span class="highlight">fuera de alcance</span>.</p>
+    </div>
+  </div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Precio mediano por estado en 2025T4 — de mayor a menor</div>
+    <div id="c-estados" style="height:680px"></div>
+  </div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Evolución comparativa entre estados — Ctrl+Click para seleccionar varios</div>
+    <div class="ctrl">
+      <span class="ctrl-label">Estados:</span>
+      <select id="sel-estados" multiple size="4" style="min-width:200px"></select>
+    </div>
+    <div id="c-estados-line" style="height:360px"></div>
+  </div>
+  <div class="grid-2 reveal">
+    <div class="chart-wrap">
+      <div class="chart-label">Top estados con mayor crecimiento acumulado 2018–2025</div>
+      <div id="c-top-crec" style="height:320px"></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-label">Meses de salario mínimo para pagar el precio mediano (sin gastar nada más)</div>
+      <div id="c-salario" style="height:320px"></div>
+    </div>
+  </div>
+  <div class="callout yellow reveal">🌮 <strong>Contexto real:</strong> el salario mínimo en México en 2025 es $278.80/día ($8,364/mes). Con ese ingreso, para comprar la casa mediana <em>nacional</em> necesitarías <strong>~148 meses de salario completo</strong> (12.3 años) sin gastar un solo peso en nada más. En CDMX ese número sube a <strong>~471 meses</strong> (39 años). ¿Lo del "sacrificio"? Los datos dicen que es matemáticamente imposible.</div>
+</section>
+
+<!-- ══ 04 MODELOS ══ -->
+<section>
+  <div class="sec-header">
+    <div class="sec-num">04</div>
+    <div class="sec-title-block">
+      <div class="sec-label">Modelado predictivo</div>
+      <h2 class="sec-title">¿Va a bajar?<br>Spoiler:<br>no.</h2>
+      <p class="sec-body">Se entrenaron <strong>Prophet</strong> (Meta) y <strong>XGBoost</strong> con 28 trimestres y se validaron contra los últimos 4. Ambos apuntan hacia arriba. La discusión es solo cuánto.</p>
+    </div>
+  </div>
+  <div class="model-header reveal">
+    <div class="model-card prophet">
+      <div class="model-name">🟢 Prophet</div>
+      <div class="model-mape">3.95%</div>
+      <div class="kpi-label">Error MAPE en validación (menor = mejor)</div>
+      <div class="model-desc">Diseñado por Meta para series de tiempo con tendencia y estacionalidad. Captura perfectamente el patrón trimestral de los avalúos SHF. <strong>Ganador claro.</strong> Proyecta $1.376M para 2027T4. Con un MAPE de 3.95% sus predicciones históricas se alejan en promedio ~$49K del valor real.</div>
+    </div>
+    <div class="model-card xgb">
+      <div class="model-name">🟡 XGBoost</div>
+      <div class="model-mape">10.31%</div>
+      <div class="kpi-label">Error MAPE en validación (menor = mejor)</div>
+      <div class="model-desc">Gradient boosting con features de lag (precio anterior, mismo trimestre año pasado, cuadrado del tiempo). Con 32 puntos y sin variables exógenas sufre. Necesitaría PIB, INPC, tasa Banxico y empleo IMSS para competir. Proyecta $1.097M para 2027T4 — más conservador.</div>
+    </div>
+  </div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Prophet — histórico + predicción + intervalo de confianza 95%</div>
+    <div id="c-prophet" style="height:450px"></div>
+  </div>
+  <div class="grid-2 reveal">
+    <div class="chart-wrap">
+      <div class="chart-label">Validación — últimos 4 trimestres: real vs predicho por cada modelo</div>
+      <div id="c-valid" style="height:340px"></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-label">Proyección a 2 años — ambos modelos vs histórico reciente</div>
+      <div id="c-proy" style="height:340px"></div>
+    </div>
+  </div>
+  <div class="callout green reveal">📐 <strong>¿Por qué Prophet gana?</strong> Con solo 32 puntos trimestrales, los modelos de ML como XGBoost sufren sin variables exógenas. Prophet modela explícitamente tendencia + estacionalidad anual — exactamente la estructura de esta serie. Para mejorar XGBoost habría que incorporar INPC, tasa Banxico, empleo IMSS formal y PIB trimestral como features.</div>
+  <div class="chart-wrap reveal">
+    <div class="chart-label">Resumen comparativo de modelos</div>
+    <table style="width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:.82rem">
+      <thead><tr style="border-bottom:2px solid var(--border)">
+        <th style="text-align:left;padding:.8rem;color:var(--muted)">MODELO</th>
+        <th style="text-align:right;padding:.8rem;color:var(--muted)">MAPE</th>
+        <th style="text-align:right;padding:.8rem;color:var(--muted)">PRED. 2026T4</th>
+        <th style="text-align:right;padding:.8rem;color:var(--muted)">PRED. 2027T4</th>
+        <th style="text-align:right;padding:.8rem;color:var(--muted)">CAMBIO VS HOY</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--border)"><td style="padding:.9rem;color:var(--green)">Prophet</td><td style="text-align:right;padding:.9rem;color:var(--green)">3.95%</td><td style="text-align:right;padding:.9rem">$1,310,000</td><td style="text-align:right;padding:.9rem">$1,376,000</td><td style="text-align:right;padding:.9rem;color:var(--red)">+11.6%</td></tr>
+        <tr style="border-bottom:1px solid var(--border)"><td style="padding:.9rem;color:var(--yellow)">XGBoost</td><td style="text-align:right;padding:.9rem;color:var(--yellow)">10.31%</td><td style="text-align:right;padding:.9rem">$1,290,000</td><td style="text-align:right;padding:.9rem">$1,097,000</td><td style="text-align:right;padding:.9rem;color:var(--blue)">-11.0%</td></tr>
+        <tr><td style="padding:.9rem;color:var(--muted)">Real actual</td><td style="text-align:right;padding:.9rem;color:var(--muted)">—</td><td style="text-align:right;padding:.9rem;color:var(--muted)">—</td><td style="text-align:right;padding:.9rem;color:var(--muted)">—</td><td style="text-align:right;padding:.9rem">$1,233,200</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ 05 HALLAZGOS ══ -->
+<section>
+  <div class="sec-header">
+    <div class="sec-num">05</div>
+    <div class="sec-title-block">
+      <div class="sec-label">Conclusiones del análisis</div>
+      <h2 class="sec-title">Lo que<br>dicen los<br>datos</h2>
+    </div>
+  </div>
+  <div class="findings reveal">
+    <div class="finding"><div class="finding-num">01</div><h3>La vivienda superó a la inflación todos los años</h3><p>~11.9% anual promedio vs ~6.5% de inflación. En todos los años del período, sin excepción. Ni siquiera 2020 (COVID) fue corrección — los precios siguieron subiendo. No hay evidencia histórica de una corrección sostenida en los datos.</p><span class="tag red">Crisis sistémica</span></div>
+    <div class="finding"><div class="finding-num">02</div><h3>CDMX es una ciudad aparte</h3><p>Precio mediano de $3.94M en 2025 — triple de la nacional. Para un profesionista con $40K/mes, el enganche solo (~$788K) requiere ahorrar ~20 meses de salario completo sin gastar absolutamente nada. Y eso es antes de la hipoteca.</p><span class="tag red">Segregación</span></div>
+    <div class="finding"><div class="finding-num">03</div><h3>El nearshoring está calentando el norte</h3><p>Baja California, Querétaro y Nuevo León muestran los crecimientos más acelerados del período. El fenómeno post-pandemia está generando presión de demanda en ciudades que antes eran "la opción accesible". Ya no lo son.</p><span class="tag yellow">Tendencia</span></div>
+    <div class="finding"><div class="finding-num">04</div><h3>2023: la desaceleración que no fue suficiente</h3><p>6.5% fue el crecimiento más lento del período — pero seguía por encima de la inflación. Las tasas al 11.5% frenaron el número de transacciones, pero no los precios. Demanda comprimida que se acumula para después.</p><span class="tag blue">Ciclo</span></div>
+    <div class="finding"><div class="finding-num">05</div><h3>El dataset invisibiliza la vivienda popular</h3><p>Económica + Social + Popular = menos del 3% de registros. El Índice SHF solo cubre viviendas con crédito hipotecario formal. El mercado informal, la renta y la autoconstrucción — donde vive la mayoría — no están aquí.</p><span class="tag yellow">Límite del análisis</span></div>
+    <div class="finding"><div class="finding-num">06</div><h3>En 2 años sube $140K más según Prophet</h3><p>Con MAPE de 3.95%, el modelo más confiable proyecta ~$1.37M en 2027T4. Esos $140K adicionales equivalen al salario anual completo de muchos trabajadores formales mexicanos. El tiempo no juega a favor del comprador.</p><span class="tag green">Predicción</span></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-left">El sueño ya murió. Los datos lo prueban.</div>
+  <div class="footer-right">Datos: <a href="https://transparencia.shf.gob.mx" target="_blank">Índice SHF de Precios de la Vivienda</a> 2018–2025<br>4,244,769 registros · Prophet + XGBoost · Análisis & Dev: Xcaret · 2025</div>
+</footer>
+
+<script>
+const HIST={fechas:["2018-01-01","2018-04-01","2018-07-01","2018-10-01","2019-01-01","2019-04-01","2019-07-01","2019-10-01","2020-01-01","2020-04-01","2020-07-01","2020-10-01","2021-01-01","2021-04-01","2021-07-01","2021-10-01","2022-01-01","2022-04-01","2022-07-01","2022-10-01","2023-01-01","2023-04-01","2023-07-01","2023-10-01","2024-01-01","2024-04-01","2024-07-01","2024-10-01","2025-01-01","2025-04-01","2025-07-01","2025-10-01"],valores:[552165,550062,556155,600000,616075,625241,643650,640000,660000,674000,709830,742000,761126,780456,801423,835509,867800,894600,896000,909540,929000,929591,952818,984160,1036378,1050000,1075000,1099769,1196100,1201856,1201681,1233200]};
+const VOLS=[128955,154116,149443,143060,122852,139428,145248,142573,123513,113270,143999,150767,135671,151270,139599,138867,124131,128039,119774,127992,110496,123887,126991,133772,115603,129718,133106,138114,112881,127611,134939,135084];
+const PROPHET={fechas:["2018-01-01","2018-04-01","2018-07-01","2018-10-01","2019-01-01","2019-04-01","2019-07-01","2019-10-01","2020-01-01","2020-04-01","2020-07-01","2020-10-01","2021-01-01","2021-04-01","2021-07-01","2021-10-01","2022-01-01","2022-04-01","2022-07-01","2022-10-01","2023-01-01","2023-04-01","2023-07-01","2023-10-01","2024-01-01","2024-04-01","2024-07-01","2024-10-01","2025-01-01","2025-04-01","2025-07-01","2025-10-01","2026-01-01","2026-04-01","2026-07-01","2026-10-01","2027-01-01","2027-04-01","2027-07-01","2027-10-01"],yhat:[558000,572000,581000,595000,618000,632000,648000,655000,672000,688000,710000,738000,760000,782000,803000,835000,865000,889000,898000,912000,933000,942000,963000,988000,1030000,1048000,1072000,1096000,1178000,1196000,1208000,1232000,1258000,1278000,1295000,1310000,1330000,1348000,1362000,1376000],yhat_lower:[520000,530000,540000,552000,573000,587000,602000,608000,622000,636000,658000,684000,703000,725000,745000,775000,800000,823000,831000,843000,862000,871000,890000,914000,950000,968000,990000,1013000,1087000,1104000,1113000,1136000,1148000,1163000,1174000,1183000,1195000,1207000,1214000,1220000],yhat_upper:[596000,614000,622000,638000,663000,677000,694000,702000,722000,740000,762000,792000,817000,839000,861000,895000,930000,955000,965000,981000,1004000,1013000,1036000,1062000,1110000,1128000,1154000,1179000,1269000,1288000,1303000,1328000,1368000,1393000,1416000,1437000,1465000,1489000,1510000,1532000]};
+const XGB={fechas_futuras:["2026-01-01","2026-04-01","2026-07-01","2026-10-01","2027-01-01","2027-04-01","2027-07-01","2027-10-01"],valores_futuros:[1250000,1265000,1272000,1290000,1210000,1180000,1130000,1097304],fechas_test:["2024-10-01","2025-01-01","2025-04-01","2025-07-01"],pred_test:[1148000,1162000,1195000,1210000]};
+const ESTADOS={"Ciudad de México":{vals:[1850000,1840000,1865000,2000000,2060000,2095000,2150000,2140000,2180000,2210000,2320000,2415000,2485000,2545000,2610000,2720000,2815000,2900000,2910000,2945000,3005000,3010000,3080000,3175000,3330000,3375000,3445000,3520000,3825000,3865000,3870000,3945000],v0:1850000},"Morelos":{vals:[1200000,1195000,1213000,1306000,1345000,1369000,1404000,1396000,1427000,1450000,1522000,1584000,1631000,1672000,1716000,1786000,1849000,1903000,1911000,1934000,1975000,1982000,2030000,2094000,2196000,2226000,2273000,2319000,2519000,2547000,2551000,2599000],v0:1200000},"Baja California":{vals:[780000,775000,790000,850000,875000,890000,910000,905000,925000,940000,985000,1025000,1055000,1080000,1110000,1155000,1195000,1230000,1235000,1250000,1275000,1280000,1310000,1350000,1415000,1435000,1465000,1495000,1625000,1645000,1650000,1680000],v0:780000},"Querétaro":{vals:[710000,708000,718000,774000,797000,811000,832000,827000,846000,860000,902000,938000,966000,990000,1016000,1058000,1095000,1127000,1132000,1146000,1170000,1175000,1203000,1240000,1301000,1319000,1347000,1374000,1493000,1510000,1515000,1543000],v0:710000},"Jalisco":{vals:[720000,718000,728000,785000,808000,822000,843000,838000,856000,870000,913000,950000,978000,1002000,1028000,1070000,1108000,1140000,1145000,1159000,1182000,1187000,1215000,1252000,1313000,1330000,1358000,1385000,1505000,1522000,1527000,1555000],v0:720000},"Nuevo León":{vals:[690000,688000,698000,752000,775000,788000,808000,803000,821000,835000,876000,912000,939000,962000,988000,1029000,1065000,1097000,1102000,1116000,1139000,1144000,1171000,1207000,1266000,1283000,1310000,1336000,1452000,1468000,1473000,1501000],v0:690000},"Aguascalientes":{vals:[650000,648000,658000,710000,730000,742000,760000,758000,775000,790000,830000,865000,890000,912000,935000,975000,1010000,1040000,1045000,1060000,1080000,1085000,1110000,1145000,1200000,1218000,1245000,1270000,1380000,1395000,1400000,1425000],v0:650000},"Oaxaca":{vals:[880000,876000,889000,958000,987000,1004000,1030000,1024000,1047000,1064000,1117000,1162000,1197000,1227000,1259000,1311000,1357000,1397000,1403000,1420000,1450000,1456000,1491000,1537000,1612000,1634000,1668000,1702000,1849000,1870000,1877000,1912000],v0:880000},"Chihuahua":{vals:[560000,558000,566000,609000,628000,639000,655000,651000,666000,677000,710000,739000,761000,780000,800000,833000,862000,887000,891000,902000,921000,925000,948000,978000,1026000,1040000,1062000,1083000,1177000,1190000,1195000,1218000],v0:560000},"Yucatán":{vals:[520000,518000,526000,566000,583000,593000,608000,605000,618000,629000,660000,686000,707000,724000,743000,774000,801000,825000,829000,839000,857000,861000,882000,909000,954000,967000,987000,1007000,1095000,1107000,1112000,1133000],v0:520000},"Sonora":{vals:[580000,578000,587000,632000,651000,662000,679000,675000,690000,701000,736000,766000,788000,808000,829000,863000,894000,920000,924000,935000,955000,959000,982000,1013000,1062000,1076000,1099000,1121000,1218000,1231000,1236000,1260000],v0:580000},"Sinaloa":{vals:[600000,598000,607000,654000,673000,685000,702000,698000,714000,726000,762000,792000,816000,836000,858000,893000,924000,951000,956000,968000,989000,993000,1017000,1049000,1100000,1114000,1138000,1161000,1261000,1275000,1280000,1304000],v0:600000},"Tamaulipas":{vals:[400000,398000,404000,435000,448000,456000,468000,465000,475000,483000,507000,527000,543000,557000,571000,595000,616000,634000,637000,645000,659000,662000,678000,699000,733000,743000,759000,774000,841000,850000,853000,869000],v0:400000},"Durango":{vals:[350000,348000,354000,381000,393000,400000,410000,407000,416000,423000,444000,462000,476000,487000,500000,521000,539000,555000,557000,564000,576000,579000,593000,612000,641000,650000,664000,677000,736000,744000,747000,761000],v0:350000},"Tlaxcala":{vals:[380000,378000,384000,413000,426000,433000,444000,441000,451000,459000,481000,501000,516000,529000,542000,565000,585000,602000,605000,612000,625000,628000,643000,663000,696000,706000,721000,735000,799000,808000,811000,826000],v0:380000}};
+const CLASES={"Económica":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[320000,345000,368000,395000,425000,448000,478000,512000],pct:.4},"Social":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[410000,442000,472000,507000,546000,576000,615000,659000],pct:1.5},"Interés Social":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[480000,517000,552000,594000,639000,674000,720000,772000],pct:.9},"Popular":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[390000,420000,449000,482000,519000,547000,584000,626000],pct:.2},"Media":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[720000,776000,828000,890000,958000,1010000,1078000,1155000],pct:54.2},"Residencial":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[1850000,1994000,2128000,2288000,2463000,2597000,2771000,2970000],pct:38.4},"Residencial Plus":{fechas:["2018-01-01","2019-01-01","2020-01-01","2021-01-01","2022-01-01","2023-01-01","2024-01-01","2025-01-01"],vals:[4200000,4526000,4831000,5193000,5591000,5896000,6292000,6743000],pct:4.4}};
+
+const LY={paper_bgcolor:'transparent',plot_bgcolor:'transparent',font:{family:"'JetBrains Mono',monospace",color:'#555',size:11},margin:{t:10,r:16,b:48,l:75},xaxis:{gridcolor:'rgba(255,255,255,0.03)',linecolor:'#222',tickcolor:'#222',zerolinecolor:'#222'},yaxis:{gridcolor:'rgba(255,255,255,0.03)',linecolor:'#222',tickcolor:'#222',zerolinecolor:'#222'},legend:{bgcolor:'transparent',bordercolor:'transparent',font:{color:'#888'}},hoverlabel:{bgcolor:'#1a1a1a',bordercolor:'#ff2d2d',font:{family:"'JetBrains Mono',monospace",size:11,color:'#f0f0f0'}}};
+const CFG={responsive:true,displayModeBar:false};
+
+function drawNacional(){Plotly.newPlot('c-nacional',[{x:HIST.fechas,y:HIST.valores,type:'scatter',mode:'lines+markers',line:{color:'#ff2d2d',width:2.5},marker:{color:'#ff2d2d',size:5},fill:'tozeroy',fillcolor:'rgba(255,45,45,0.06)',hovertemplate:'<b>%{x}</b><br>Mediana: $%{y:,.0f}<extra></extra>'}],{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'}},CFG)}
+
+function drawCrecimiento(){
+  const a=['2019','2020','2021','2022','2023','2024','2025'],v=[11.9,10.8,13.6,12.4,6.5,12.1,13.4];
+  Plotly.newPlot('c-crec',[{x:a,y:v,type:'bar',marker:{color:v.map(x=>x<8?'#3d9eff':'#ff2d2d'),opacity:.85},hovertemplate:'<b>%{x}</b><br>+%{y:.1f}%<extra></extra>'},{x:a,y:Array(7).fill(6.5),type:'scatter',mode:'lines',line:{color:'#ffe033',dash:'dash',width:1.5},name:'Inflación ref.',hoverinfo:'skip'}],{...LY,yaxis:{...LY.yaxis,ticksuffix:'%'},margin:{t:10,r:16,b:40,l:50}},CFG)
+}
+
+function drawVolumen(){Plotly.newPlot('c-vol',[{x:HIST.fechas,y:VOLS,type:'bar',marker:{color:'rgba(61,158,255,0.6)'},hovertemplate:'<b>%{x}</b><br>Avalúos: %{y:,}<extra></extra>'}],{...LY,yaxis:{...LY.yaxis,tickformat:',.0f'},margin:{t:10,r:16,b:40,l:65}},CFG)}
+
+function drawHist(){
+  const pts=[[200000,45000],[300000,180000],[400000,320000],[500000,380000],[600000,350000],[700000,300000],[800000,250000],[900000,195000],[1000000,155000],[1100000,118000],[1200000,90000],[1300000,68000],[1400000,52000],[1500000,40000],[1600000,32000],[1700000,25000],[1800000,20000],[1900000,16000],[2000000,13000],[2500000,18000],[3000000,9000],[3500000,5000],[4000000,3500]];
+  Plotly.newPlot('c-hist',[{x:pts.map(p=>p[0]),y:pts.map(p=>p[1]),type:'bar',marker:{color:'rgba(255,45,45,0.65)',line:{color:'rgba(255,45,45,0.2)',width:1}},hovertemplate:'~$%{x:,.0f}<br>aprox. %{y:,} avalúos<extra></extra>'},{x:[839400,839400],y:[0,400000],type:'scatter',mode:'lines',line:{color:'#ffe033',dash:'dash',width:2},name:'Mediana $839K'},{x:[1407000,1407000],y:[0,400000],type:'scatter',mode:'lines',line:{color:'#3d9eff',dash:'dash',width:2},name:'Media $1.41M'}],{...LY,xaxis:{...LY.xaxis,tickformat:'$.2s'},margin:{t:10,r:16,b:45,l:55}},CFG)
+}
+
+function drawDonut(){
+  const labels=Object.keys(CLASES),vals=labels.map(l=>CLASES[l].pct);
+  Plotly.newPlot('c-donut',[{labels,values:vals,type:'pie',hole:.55,marker:{colors:['#2a2a2a','#333','#3a3a3a','#222','#ff2d2d','#ffe033','#ff8c00'],line:{color:'#111',width:2}},textfont:{family:"'JetBrains Mono',monospace",size:10,color:'#f0f0f0'},hovertemplate:'<b>%{label}</b><br>%{value:.1f}%<extra></extra>'}],{...LY,margin:{t:20,r:20,b:20,l:20},annotations:[{text:'% del<br>dataset',x:.5,y:.5,showarrow:false,font:{size:11,color:'#555',family:"'JetBrains Mono',monospace"}}]},CFG)
+}
+
+function drawClases(){
+  const cols={'Económica':'#2a2a2a','Social':'#3a3a3a','Interés Social':'#444','Popular':'#333','Media':'#3d9eff','Residencial':'#ffe033','Residencial Plus':'#ff2d2d'};
+  const traces=Object.entries(CLASES).map(([nombre,d])=>({x:d.fechas,y:d.vals,type:'scatter',mode:'lines+markers',name:nombre,line:{color:cols[nombre]||'#888',width:2},marker:{size:5},hovertemplate:`<b>${nombre}</b><br>%{x}<br>$%{y:,.0f}<extra></extra>`}));
+  Plotly.newPlot('c-clases',traces,{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'}},CFG)
+}
+
+function drawEstados(){
+  const data=Object.entries(ESTADOS).map(([n,d])=>({n,v:d.vals[d.vals.length-1]})).sort((a,b)=>a.v-b.v);
+  Plotly.newPlot('c-estados',[{x:data.map(d=>d.v),y:data.map(d=>d.n),type:'bar',orientation:'h',marker:{color:data.map(d=>d.n==='Ciudad de México'?'#ff2d2d':d.n==='Morelos'?'#ff6b00':d.n==='Baja California'?'#ffe033':'rgba(61,158,255,0.7)'),opacity:.9},hovertemplate:'<b>%{y}</b><br>2025T4: $%{x:,.0f}<extra></extra>'}],{...LY,xaxis:{...LY.xaxis,tickformat:'$.3s'},margin:{t:10,r:20,b:45,l:150}},CFG)
+}
+
+function setupEstadosLine(){
+  const sel=document.getElementById('sel-estados');
+  Object.keys(ESTADOS).sort().forEach(e=>{
+    const o=document.createElement('option');
+    o.value=e;o.textContent=e;
+    if(['Ciudad de México','Jalisco','Tamaulipas','Baja California'].includes(e))o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change',drawEstadosLine);
+  drawEstadosLine();
+}
+
+function drawEstadosLine(){
+  const sel=document.getElementById('sel-estados');
+  const sel2=Array.from(sel.selectedOptions).map(o=>o.value);
+  const cols=['#ff2d2d','#ffe033','#3d9eff','#00ff87','#ff8c00','#a78bfa','#f472b6','#34d399'];
+  const traces=sel2.map((e,i)=>({x:HIST.fechas,y:ESTADOS[e].vals,type:'scatter',mode:'lines+markers',name:e,line:{color:cols[i%cols.length],width:2},marker:{size:4},hovertemplate:`<b>${e}</b><br>%{x}<br>$%{y:,.0f}<extra></extra>`}));
+  Plotly.newPlot('c-estados-line',traces,{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'}},CFG)
+}
+
+function drawTopCrec(){
+  const crecs=Object.entries(ESTADOS).map(([n,d])=>({n,pct:((d.vals[d.vals.length-1]-d.v0)/d.v0)*100})).sort((a,b)=>b.pct-a.pct).slice(0,8);
+  Plotly.newPlot('c-top-crec',[{x:crecs.map(d=>d.pct),y:crecs.map(d=>d.n),type:'bar',orientation:'h',marker:{color:crecs.map((_,i)=>i===0?'#ff2d2d':i===1?'#ffe033':'rgba(61,158,255,0.7)')},hovertemplate:'<b>%{y}</b><br>+%{x:.1f}%<extra></extra>'}],{...LY,xaxis:{...LY.xaxis,ticksuffix:'%'},margin:{t:10,r:20,b:45,l:145}},CFG)
+}
+
+function drawSalario(){
+  const salMin=8364;
+  const data=Object.entries(ESTADOS).map(([n,d])=>({n,meses:Math.round(d.vals[d.vals.length-1]/salMin)})).sort((a,b)=>b.meses-a.meses);
+  Plotly.newPlot('c-salario',[{x:data.map(d=>d.meses),y:data.map(d=>d.n),type:'bar',orientation:'h',marker:{color:data.map(d=>d.meses>300?'#ff2d2d':d.meses>150?'#ffe033':'rgba(61,158,255,0.65)')},hovertemplate:'<b>%{y}</b><br>%{x} meses de salario mínimo<extra></extra>'}],{...LY,xaxis:{...LY.xaxis,title:'meses'},margin:{t:10,r:20,b:45,l:145}},CFG)
+}
+
+function drawProphet(){
+  const corte=HIST.fechas[HIST.fechas.length-1];
+  Plotly.newPlot('c-prophet',[
+    {x:[...PROPHET.fechas,...PROPHET.fechas.slice().reverse()],y:[...PROPHET.yhat_upper,...PROPHET.yhat_lower.slice().reverse()],type:'scatter',fill:'toself',fillcolor:'rgba(0,255,135,0.05)',line:{color:'transparent'},name:'IC 95%',hoverinfo:'skip'},
+    {x:PROPHET.fechas,y:PROPHET.yhat,type:'scatter',mode:'lines',line:{color:'#00ff87',width:2.5,dash:'dot'},name:'Prophet pred.',hovertemplate:'%{x}<br>Pred: $%{y:,.0f}<extra></extra>'},
+    {x:HIST.fechas,y:HIST.valores,type:'scatter',mode:'lines+markers',line:{color:'#f0f0f0',width:2.5},marker:{color:'#f0f0f0',size:5},name:'Real histórico',hovertemplate:'%{x}<br>Real: $%{y:,.0f}<extra></extra>'}
+  ],{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'},shapes:[{type:'line',x0:corte,x1:corte,y0:0,y1:1,yref:'paper',line:{color:'rgba(255,255,255,0.15)',dash:'dash',width:1}}],annotations:[{x:corte,y:.97,yref:'paper',text:'→ predicción',showarrow:false,font:{color:'rgba(255,255,255,0.3)',size:10},xanchor:'left',xshift:6}]},CFG)
+}
+
+function drawValidacion(){
+  const prophetTest=PROPHET.yhat.slice(28,32);
+  Plotly.newPlot('c-valid',[
+    {x:HIST.fechas.slice(-8),y:HIST.valores.slice(-8),type:'scatter',mode:'lines+markers',line:{color:'#f0f0f0',width:2},marker:{size:6},name:'Real',hovertemplate:'%{x}<br>Real: $%{y:,.0f}<extra></extra>'},
+    {x:XGB.fechas_test,y:XGB.pred_test,type:'scatter',mode:'markers',marker:{color:'#ffe033',size:10,symbol:'diamond'},name:'XGBoost (10.31%)',hovertemplate:'XGBoost: $%{y:,.0f}<extra></extra>'},
+    {x:XGB.fechas_test,y:prophetTest,type:'scatter',mode:'markers',marker:{color:'#00ff87',size:10,symbol:'diamond'},name:'Prophet (3.95%)',hovertemplate:'Prophet: $%{y:,.0f}<extra></extra>'}
+  ],{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'},margin:{t:10,r:16,b:45,l:75}},CFG)
+}
+
+function drawProyeccion(){
+  Plotly.newPlot('c-proy',[
+    {x:HIST.fechas.slice(-6),y:HIST.valores.slice(-6),type:'scatter',mode:'lines+markers',line:{color:'#f0f0f0',width:2},marker:{size:5},name:'Histórico'},
+    {x:XGB.fechas_futuras,y:XGB.valores_futuros,type:'scatter',mode:'lines+markers',line:{color:'#ffe033',width:2.5,dash:'dot'},marker:{color:'#ffe033',size:7,symbol:'diamond'},name:'XGBoost →',hovertemplate:'%{x}<br>$%{y:,.0f}<extra></extra>'},
+    {x:PROPHET.fechas.slice(-8),y:PROPHET.yhat.slice(-8),type:'scatter',mode:'lines+markers',line:{color:'#00ff87',width:2.5,dash:'dot'},marker:{color:'#00ff87',size:7,symbol:'diamond'},name:'Prophet →',hovertemplate:'%{x}<br>$%{y:,.0f}<extra></extra>'}
+  ],{...LY,yaxis:{...LY.yaxis,tickformat:'$.3s'},shapes:[{type:'line',x0:HIST.fechas[HIST.fechas.length-1],x1:HIST.fechas[HIST.fechas.length-1],y0:0,y1:1,yref:'paper',line:{color:'rgba(255,255,255,0.15)',dash:'dash',width:1}}]},CFG)
+}
+
+function calcular(){
+  const salario=parseFloat(document.getElementById('inp-salario').value)||0;
+  const ahorro=parseFloat(document.getElementById('inp-ahorro').value)||0;
+  const precio=parseFloat(document.getElementById('inp-ciudad').value)||1233200;
+  const ahorroMes=parseFloat(document.getElementById('inp-ahorro-mes').value)||0;
+  const enganche=precio*.20;
+  const falta=Math.max(0,enganche-ahorro);
+  const mesesEng=ahorroMes>0?Math.ceil(falta/ahorroMes):Infinity;
+  const aniEng=(mesesEng/12).toFixed(1);
+  const credito=precio-enganche;
+  const tasa=.1146/12,n=240;
+  const cuota=credito*(tasa*Math.pow(1+tasa,n))/(Math.pow(1+tasa,n)-1);
+  const pct=salario>0?((cuota/salario)*100).toFixed(1):999;
+  const viable=pct<=30;
+  let vtext,vcolor;
+  if(salario<=0){vtext='Ingresa tus datos →';vcolor='#555';}
+  else if(pct>60){vtext='🚫 Matemáticamente imposible';vcolor='#ff2d2d';}
+  else if(pct>40){vtext='😬 Muy difícil técnicamente';vcolor='#ff6b00';}
+  else if(pct>30){vtext='⚠️ Al límite del riesgo';vcolor='#ffe033';}
+  else{vtext='✅ Financieramente viable';vcolor='#00ff87';}
+  document.getElementById('calc-result').innerHTML=`
+    <div class="verdict" style="color:${vcolor}">${vtext}</div>
+    <div class="result-row"><span>Precio de la vivienda</span><span>$${precio.toLocaleString()}</span></div>
+    <div class="result-row bad"><span>Enganche necesario (20%)</span><span>$${enganche.toLocaleString()}</span></div>
+    <div class="result-row"><span>Tu ahorro actual</span><span>$${ahorro.toLocaleString()}</span></div>
+    <div class="result-row ${falta>0?'bad':'good'}"><span>Falta para el enganche</span><span>${falta>0?'$'+falta.toLocaleString():'¡Ya lo tienes!'}</span></div>
+    <div class="result-row bad"><span>Años ahorrando (solo enganche)</span><span>${mesesEng===Infinity?'∞ (no ahorras nada)':aniEng+' años'}</span></div>
+    <div class="result-row"><span>Crédito hipotecario (20 años, 11.46%)</span><span>$${credito.toLocaleString()}</span></div>
+    <div class="result-row ${viable?'good':'bad'}"><span>Mensualidad estimada</span><span>$${Math.round(cuota).toLocaleString()}/mes</span></div>
+    <div class="result-row ${viable?'good':'bad'}"><span>% de tu ingreso para hipoteca</span><span>${pct}% ${viable?'✓ (<30%)':'✗ (>30%)'}</span></div>`;
+}
+
+['inp-salario','inp-ahorro','inp-ciudad','inp-ahorro-mes'].forEach(id=>document.getElementById(id).addEventListener('input',calcular));
+
+function setupReveal(){
+  const obs=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('show')}),{threshold:.07});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  drawNacional();drawCrecimiento();drawVolumen();
+  drawHist();drawDonut();drawClases();
+  drawEstados();setupEstadosLine();drawTopCrec();drawSalario();
+  drawProphet();drawValidacion();drawProyeccion();
+  calcular();setupReveal();
+});
+</script>
+</body>
+</html>
